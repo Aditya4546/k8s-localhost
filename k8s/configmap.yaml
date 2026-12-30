@@ -1,0 +1,15 @@
+# ConfigMap stores non-sensitive configuration separately from application code.
+# You can change these values, run `kubectl apply -f k8s/configmap.yaml`, and
+# restart the Deployment without rebuilding the Docker image!
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flask-demo-config
+  labels:
+    app: flask-k8s-demo
+data:
+  APP_TITLE: "Kubernetes Classroom Demo"
+  WELCOME_MESSAGE: "Hello from Flask running inside a Kubernetes Pod! Refresh or click Auto-Hit to watch Kubernetes load balance requests across Pods."
+  ENVIRONMENT: "Classroom / Local"
+  APP_VERSION: "v1.0"
+  BANNER_COLOR: "#2563eb"

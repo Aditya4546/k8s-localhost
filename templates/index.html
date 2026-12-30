@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ info.app_title }} — {{ info.app_version }}</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --banner: {{ info.banner_color }};
+      --pod-color: {{ info.pod_color }};
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: var(--banner);
+      color: #ffffff;
+      padding: 1.5rem 1.25rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .topbar h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badges {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .dot-live {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.3);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 1.75rem auto;
+      padding: 0 1.25rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .welcome {
+      font-size: 1.05rem;
+      color: var(--muted);
+    }
+
+    .pod-hero {
+      border-left: 8px solid var(--pod-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+
+    .pod-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .pod-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-top: 0.25rem;
+    }
+
+    .pod-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--pod-color);
+      flex-shrink: 0;
+    }
+
+    .pod-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(1.1rem, 2.6vw, 1.55rem);
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .counter-box {
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1.35rem;
+      min-width: 170px;
+    }
+
+    .counter-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--pod-color);
+      line-height: 1.1;
+    }
+
+    .counter-caption {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.65rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--banner);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(0.92);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: #cbd5e1;
+    }
+
+    .btn-secondary:hover {
+      background: #f8fafc;
+    }
+
+    .btn-secondary.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .btn-danger {
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+      margin-left: auto;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .status-banner {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .section-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 0.9rem;
+    }
+
+    .dist-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .dist-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .dist-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .history {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      min-height: 28px;
+      align-items: center;
+    }
+
+    .history-chip {
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .footer code {
+      background: #e2e8f0;
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (max-width: 640px) {
+      .btn-danger {
+        margin-left: 0;
+      }
+      .counter-box {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <h1 id="app-title">{{ info.app_title }}</h1>
+      <div class="badges">
+        <span class="badge"><span class="dot-live"></span> Healthy</span>
+        <span class="badge" id="env-badge">{{ info.environment }}</span>
+        <span class="badge" id="version-badge">{{ info.app_version }}</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <p class="welcome" id="welcome-message">{{ info.welcome_message }}</p>
+    </section>
+
+    <section class="card pod-hero" id="pod-hero">
+      <div>
+        <div class="pod-label">Request handled by Pod</div>
+        <div class="pod-name-row">
+          <span class="pod-swatch" id="pod-swatch"></span>
+          <span class="pod-name" id="pod-name">{{ info.pod_name }}</span>
+        </div>
+      </div>
+      <div class="counter-box">
+        <div class="counter-value" id="request-count">{{ info.request_count }}</div>
+        <div class="counter-caption">Requests served by this Pod</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="actions">
+        <button class="btn-primary" id="btn-refresh" type="button">Refresh (Send 1 Request)</button>
+        <button class="btn-secondary" id="btn-auto" type="button">Start Auto-Hit (1s)</button>
+        <button class="btn-secondary" id="btn-burst" type="button">Send 10 Requests</button>
+        <button class="btn-danger" id="btn-crash" type="button">Simulate Pod Crash</button>
+      </div>
+      <div class="status-banner" id="status-banner" role="status"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Live Load Balancing Tracker</div>
+      <div class="section-sub">
+        Shows which Pods answered requests in this browser tab. Each Pod keeps its own color and counter.
+      </div>
+      <div class="dist-grid" id="dist-grid"></div>
+      <div class="history" id="history"></div>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Kubernetes Pod &amp; Runtime Details</div>
+      <div class="section-sub">Values injected from the ConfigMap and Kubernetes Downward API.</div>
+      <div class="grid">
+        <div class="stat">
+          <div class="stat-label">Pod IP Address</div>
+          <div class="stat-value" id="pod-ip">{{ info.pod_ip }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Node Name</div>
+          <div class="stat-value" id="node-name">{{ info.node_name }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Namespace</div>
+          <div class="stat-value" id="namespace">{{ info.namespace }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">App Version</div>
+          <div class="stat-value" id="app-version">{{ info.app_version }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Pod Started At</div>
+          <div class="stat-value" id="started-at">{{ info.started_at }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Last Response (UTC)</div>
+          <div class="stat-value" id="timestamp">{{ info.timestamp }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Python Version</div>
+          <div class="stat-value" id="python-version">{{ info.python_version }}</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Endpoints: <code>/</code> (UI) &middot; <code>/api/info</code> (JSON) &middot;
+      <code>/healthz</code> (Liveness) &middot; <code>/readyz</code> (Readiness)
+    </footer>
+  </main>
+
+  <script>
+    const initialInfo = {{ info | tojson }};
+    const podCounts = new Map();
+    const recentHits = [];
+    const MAX_HISTORY = 24;
+    let autoTimer = null;
+
+    const el = (id) => document.getElementById(id);
+
+    function showBanner(msg) {
+      const banner = el("status-banner");
+      banner.textContent = msg;
+      banner.classList.add("visible");
+    }
+
+    function clearBanner() {
+      const banner = el("status-banner");
+      banner.textContent = "";
+      banner.classList.remove("visible");
+    }
+
+    function renderDistribution() {
+      const grid = el("dist-grid");
+      grid.replaceChildren();
+      for (const [podName, entry] of podCounts.entries()) {
+        const pill = document.createElement("div");
+        pill.className = "dist-pill";
+
+        const dot = document.createElement("span");
+        dot.className = "dist-dot";
+        dot.style.backgroundColor = entry.color;
+
+        const label = document.createElement("span");
+        label.textContent = podName + ": " + entry.count + " hit" + (entry.count === 1 ? "" : "s");
+
+        pill.appendChild(dot);
+        pill.appendChild(label);
+        grid.appendChild(pill);
+      }
+
+      const history = el("history");
+      history.replaceChildren();
+      for (const hit of recentHits) {
+        const chip = document.createElement("span");
+        chip.className = "history-chip";
+        chip.style.backgroundColor = hit.color;
+        chip.title = hit.pod_name;
+        chip.textContent = hit.pod_short;
+        history.appendChild(chip);
+      }
+    }
+
+    function applyInfo(info) {
+      document.documentElement.style.setProperty("--banner", info.banner_color);
+      document.documentElement.style.setProperty("--pod-color", info.pod_color);
+      document.title = info.app_title + " — " + info.app_version;
+
+      el("app-title").textContent = info.app_title;
+      el("welcome-message").textContent = info.welcome_message;
+      el("env-badge").textContent = info.environment;
+      el("version-badge").textContent = info.app_version;
+      el("pod-name").textContent = info.pod_name;
+      el("request-count").textContent = info.request_count;
+      el("pod-ip").textContent = info.pod_ip;
+      el("node-name").textContent = info.node_name;
+      el("namespace").textContent = info.namespace;
+      el("app-version").textContent = info.app_version;
+      el("started-at").textContent = info.started_at;
+      el("timestamp").textContent = info.timestamp;
+      el("python-version").textContent = info.python_version;
+
+      const existing = podCounts.get(info.pod_name);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        podCounts.set(info.pod_name, { color: info.pod_color, count: 1 });
+      }
+
+      recentHits.unshift({
+        pod_name: info.pod_name,
+        pod_short: info.pod_short,
+        color: info.pod_color,
+      });
+      if (recentHits.length > MAX_HISTORY) {
+        recentHits.pop();
+      }
+
+      renderDistribution();
+    }
+
+    async function fetchOne() {
+      try {
+        const res = await fetch("/api/info", { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+        const data = await res.json();
+        clearBanner();
+        applyInfo(data);
+      } catch (err) {
+        showBanner("Request failed (" + err.message + "). Kubernetes may be restarting a Pod — retry in a moment.");
+      }
+    }
+
+    el("btn-refresh").addEventListener("click", () => {
+      fetchOne();
+    });
+
+    el("btn-auto").addEventListener("click", () => {
+      const btn = el("btn-auto");
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.textContent = "Start Auto-Hit (1s)";
+        btn.classList.remove("active");
+      } else {
+        fetchOne();
+        autoTimer = setInterval(fetchOne, 1000);
+        btn.textContent = "Stop Auto-Hit";
+        btn.classList.add("active");
+      }
+    });
+
+    el("btn-burst").addEventListener("click", async () => {
+      for (let i = 0; i < 10; i++) {
+        await fetchOne();
+      }
+    });
+
+    el("btn-crash").addEventListener("click", async () => {
+      const confirmed = window.confirm(
+        "Trigger a crash on a Pod to demonstrate Kubernetes self-healing?\n\n" +
+        "Note: the Service routes this POST request to one of your healthy Pods. " +
+        "Watch 'kubectl get pods -w' to see RESTARTS increase while the other Pods keep serving traffic."
+      );
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch("/crash", { method: "POST", cache: "no-store" });
+        const data = await res.json();
+        showBanner(data.message);
+      } catch (err) {
+        showBanner("Pod crash triggered. Watch 'kubectl get pods -w' to see Kubernetes restart it!");
+      }
+    });
+
+    applyInfo(initialInfo);
+  </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+# Deployment manages a set of identical Pods (replicas).
+# It keeps the desired number running, restarts crashed Pods (self-healing),
+# and performs zero-downtime rolling updates.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-demo-deployment
+  labels:
+    app: flask-k8s-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: flask-k8s-demo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: flask-k8s-demo
+    spec:
+      containers:
+        - name: flask-demo
+          image: flask-k8s-demo:v1
+          # IfNotPresent uses the local Docker Desktop image instead of
+          # trying to pull from Docker Hub.
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+              name: http
+
+          # Inject all keys from the ConfigMap as environment variables
+          envFrom:
+            - configMapRef:
+                name: flask-demo-config
+
+          # Inject live Pod metadata using the Kubernetes Downward API
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+
+          # Small resource requests/limits suitable for a laptop cluster
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+
+          # Liveness probe: Kubernetes restarts the container if this fails
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          # Readiness probe: Service only routes traffic to ready Pods
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 5
