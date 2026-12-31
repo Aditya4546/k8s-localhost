@@ -1,0 +1,33 @@
+# Minimal Helm values for installing prometheus-community/kube-prometheus-stack
+# in a local Docker Desktop classroom cluster.
+#
+# Install command:
+#   helm install monitoring prometheus-community/kube-prometheus-stack `
+#     -n monitoring --create-namespace -f k8s/monitoring/helm-values.yaml
+#
+# Note: If `monitoring` is already installed in your cluster, you do NOT need
+# to reinstall it — skip straight to applying servicemonitor.yaml,
+# prometheusrule.yaml, and grafana-dashboard-configmap.yaml.
+
+prometheus:
+  prometheusSpec:
+    # Keep only 2 days of metrics locally so laptop disk usage stays small
+    retention: 2d
+    scrapeInterval: 15s
+    # Default is `true`, meaning Prometheus only picks up ServiceMonitor and
+    # PrometheusRule resources labeled `release: monitoring` (our Helm release
+    # name). Matching that label is the standard multi-team practice.
+    serviceMonitorSelectorNilUsesHelmValues: true
+    ruleSelectorNilUsesHelmValues: true
+
+grafana:
+  # Local classroom password (default in chart is `prom-operator`).
+  # Never use simple passwords in production.
+  adminPassword: "admin"
+  sidecar:
+    dashboards:
+      enabled: true
+      # ConfigMaps with this label are auto-loaded into Grafana with no restart
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL

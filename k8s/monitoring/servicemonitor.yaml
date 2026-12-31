@@ -1,0 +1,27 @@
+# Real-world Prometheus Operator ServiceMonitor CRD.
+# Connects our Flask app (in `default`) to the Helm-installed
+# kube-prometheus-stack Prometheus (in `monitoring`).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: flask-demo-servicemonitor
+  namespace: monitoring
+  labels:
+    app: flask-k8s-demo
+    # MUST match your Helm release name (`helm list -n monitoring`).
+    # Without this label, kube-prometheus-stack ignores the ServiceMonitor.
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - default
+  selector:
+    matchLabels:
+      app: flask-k8s-demo
+  endpoints:
+    # Matches `name: http` on k8s/service.yaml (Prometheus scrapes each Pod's
+    # targetPort 5000 directly so every replica appears as its own target).
+    - port: http
+      path: /metrics
+      interval: 10s
+      scrapeTimeout: 5s

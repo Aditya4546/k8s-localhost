@@ -1,0 +1,35 @@
+# Real-world Prometheus Operator PrometheusRule CRD.
+# Adds alerting rules directly into the Helm-installed Prometheus & Alertmanager.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flask-demo-alerts
+  namespace: monitoring
+  labels:
+    app: flask-k8s-demo
+    # MUST match your Helm release name (`helm list -n monitoring`).
+    release: monitoring
+spec:
+  groups:
+    - name: flask-demo.rules
+      interval: 15s
+      rules:
+        - alert: FlaskDemoPodDown
+          expr: (count(up{service="flask-demo-service"} == 1) or vector(0)) < 3
+          for: 30s
+          labels:
+            severity: warning
+            app: flask-k8s-demo
+          annotations:
+            summary: "Flask demo has fewer than 3 healthy Pods"
+            description: "Only {{ $value }} Pod(s) of flask-demo-service are currently UP (expected 3)."
+
+        - alert: FlaskDemoHighRestarts
+          expr: sum(increase(kube_pod_container_status_restarts_total{namespace="default", pod=~"flask-demo-deployment-.*"}[5m])) > 0
+          for: 0m
+          labels:
+            severity: critical
+            app: flask-k8s-demo
+          annotations:
+            summary: "Flask demo Pod restarted recently"
+            description: "Kubernetes restarted a flask-demo Pod {{ $value | humanize }} time(s) in the last 5 minutes."

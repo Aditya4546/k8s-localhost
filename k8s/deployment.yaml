@@ -8,7 +8,7 @@ metadata:
   labels:
     app: flask-k8s-demo
 spec:
-  replicas: 3
+  replicas: 1
   selector:
     matchLabels:
       app: flask-k8s-demo
@@ -21,6 +21,9 @@ spec:
     metadata:
       labels:
         app: flask-k8s-demo
+      # Prometheus Operator (kube-prometheus-stack) discovers these Pods via the
+      # ServiceMonitor CRD in k8s/monitoring/servicemonitor.yaml (matching the
+      # Service label `app: flask-k8s-demo` and port name `http`).
     spec:
       containers:
         - name: flask-demo

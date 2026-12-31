@@ -15,5 +15,5 @@ spec:
   ports:
     - name: http
       protocol: TCP
-      port: 8080        # Port opened in your browser (http://localhost:8080)
+      port: 8081        # Port opened in your browser (http://localhost:8080)
       targetPort: 5000  # Port Flask/Gunicorn listens on inside each Pod

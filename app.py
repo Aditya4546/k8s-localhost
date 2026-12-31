@@ -5,8 +5,16 @@ import platform
 import signal
 import socket
 import threading
+import time
 
-from flask import Flask, jsonify, render_template
+from flask import Flask, Response, g, jsonify, render_template, request
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Gauge,
+    Histogram,
+    generate_latest,
+)
 
 app = Flask(__name__)
 
@@ -22,6 +30,46 @@ POD_COLORS = [
     "#db2777",  # pink
     "#4f46e5",  # indigo
 ]
+
+# Pod identity & config values read once at startup for Prometheus labels.
+POD_NAME = os.getenv("POD_NAME") or socket.gethostname()
+APP_VERSION = os.getenv("APP_VERSION", "v1.0")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "Local Python")
+
+# ---------------------------------------------------------------------------
+# Prometheus Metrics
+# Gunicorn runs 1 worker with 4 threads per Pod, so default in-process
+# prometheus_client metrics accurately represent the whole Pod.
+# ---------------------------------------------------------------------------
+HTTP_REQUESTS_TOTAL = Counter(
+    "flask_demo_http_requests_total",
+    "Total HTTP requests handled by the Flask demo app",
+    ["method", "endpoint", "status", "pod"],
+)
+HTTP_REQUEST_DURATION = Histogram(
+    "flask_demo_http_request_duration_seconds",
+    "HTTP request latency in seconds",
+    ["method", "endpoint", "pod"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5),
+)
+CRASH_TRIGGERS_TOTAL = Counter(
+    "flask_demo_crash_triggers_total",
+    "Number of times the classroom crash endpoint was triggered",
+    ["pod"],
+)
+APP_INFO = Gauge(
+    "flask_demo_app_info",
+    "Static info metric (always 1) exposing app version and environment",
+    ["version", "environment", "pod"],
+)
+
+# Initialize metrics so they appear immediately in Prometheus/Grafana
+APP_INFO.labels(version=APP_VERSION, environment=ENVIRONMENT, pod=POD_NAME).set(1)
+CRASH_TRIGGERS_TOTAL.labels(pod=POD_NAME).inc(0)
+
+# Exclude Prometheus scrapes and Kubernetes probes from the demo request counter
+# so every increment in Grafana corresponds directly to user/student traffic.
+SKIP_METRICS_PATHS = {"/metrics", "/healthz", "/readyz"}
 
 # In-memory request counter per Pod (resets when the Pod restarts).
 # Protected by a lock because Gunicorn runs multiple threads in one worker.
@@ -86,8 +134,31 @@ def _get_local_ip() -> str:
         return "127.0.0.1"
 
 
+@app.before_request
+def _record_request_start():
+    g._req_start = time.perf_counter()
+
+
 @app.after_request
-def _disable_keep_alive_and_cache(response):
+def _record_metrics_and_headers(response):
+    # Record Prometheus metrics (skip /metrics and probe routes to avoid noise)
+    if request.path not in SKIP_METRICS_PATHS:
+        endpoint = request.url_rule.rule if request.url_rule else "unmatched"
+        HTTP_REQUESTS_TOTAL.labels(
+            method=request.method,
+            endpoint=endpoint,
+            status=str(response.status_code),
+            pod=POD_NAME,
+        ).inc()
+
+        start = getattr(g, "_req_start", None)
+        if start is not None:
+            HTTP_REQUEST_DURATION.labels(
+                method=request.method,
+                endpoint=endpoint,
+                pod=POD_NAME,
+            ).observe(time.perf_counter() - start)
+
     # Closing the TCP connection after each response helps browser refreshes
     # distribute across different Pods via the Kubernetes Service (kube-proxy
     # balances per TCP connection, not per HTTP keep-alive request).
@@ -107,26 +178,22 @@ def api_info():
     return jsonify(_build_runtime_info())
 
 
+@app.route("/metrics")
+def metrics():
+    """Prometheus scrape endpoint exposing metrics in plain-text format."""
+    return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
+
+
 @app.route("/healthz")
 def healthz():
     """Liveness probe endpoint checked by Kubernetes."""
-    return jsonify(
-        {
-            "status": "alive",
-            "pod": os.getenv("POD_NAME") or socket.gethostname(),
-        }
-    ), 200
+    return jsonify({"status": "alive", "pod": POD_NAME}), 200
 
 
 @app.route("/readyz")
 def readyz():
     """Readiness probe endpoint checked by Kubernetes before sending traffic."""
-    return jsonify(
-        {
-            "status": "ready",
-            "pod": os.getenv("POD_NAME") or socket.gethostname(),
-        }
-    ), 200
+    return jsonify({"status": "ready", "pod": POD_NAME}), 200
 
 
 def _terminate_container():
@@ -150,16 +217,16 @@ def _terminate_container():
 @app.route("/crash", methods=["POST"])
 def crash():
     """CLASSROOM DEMO ONLY: crash this Pod to showcase Kubernetes self-healing."""
-    pod_name = os.getenv("POD_NAME") or socket.gethostname()
-    print(f"[DEMO] Simulating crash on pod '{pod_name}'...", flush=True)
+    CRASH_TRIGGERS_TOTAL.labels(pod=POD_NAME).inc()
+    print(f"[DEMO] Simulating crash on pod '{POD_NAME}'...", flush=True)
     timer = threading.Timer(0.2, _terminate_container)
     timer.daemon = True
     timer.start()
     return jsonify(
         {
             "status": "crashing",
-            "pod": pod_name,
-            "message": f"Pod '{pod_name}' is terminating now. Kubernetes will automatically restart it!",
+            "pod": POD_NAME,
+            "message": f"Pod '{POD_NAME}' is terminating now. Kubernetes will automatically restart it!",
         }
     ), 200
 
